@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Revex Control</title>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg?v=1.1">
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" integrity="sha512-9usAa10IRO0HhonpyAIVpjrylPvoDwiPUiKdWk5t3PyolY1cOd4DSE0Ga+ri4AuTroPR5aQvXU9xC6qOPnzFeg==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+</head>
+<body class="auth-mode">
+    <!-- Efeito de Inicialização (Preloader) -->
+    <div id="preloader">
+        <div class="loader-content">
+            <div class="scan-line"></div>
+            <p class="loader-text">Inicializando sistema Revex...</p>
+        </div>
+    </div>
+
+    <!-- Futuristic Login Screen -->
+    <div id="login-screen">
+        <form class="login-card" onsubmit="event.preventDefault(); window.handleAuth()">
+            <div class="corner top-left"></div>
+            <div class="corner top-right"></div>
+            <div class="corner bottom-left"></div>
+            <div class="corner bottom-right"></div>
+
+            <h1>Acesso Revex</h1>
+            <p class="system-id">Terminal ID: AX-909_ROOT</p>
+            
+            <div class="form-group">
+                <label for="loginEmail">Identidade de Acesso (E-mail)</label>
+                <input type="email" id="loginEmail" placeholder="seu@email.com">
+            </div>
+            <div class="form-group">
+                <label for="loginPassword">Chave de Segurança (Senha)</label>
+                <div class="password-container">
+                    <input type="password" id="loginPassword" placeholder="Sua senha">
+                    <i class="fas fa-eye" id="togglePassword" onclick="window.togglePasswordVisibility()"></i>
+                </div>
+            </div>
+            <div class="login-helpers">
+                <div class="checkbox-group">
+                    <input type="checkbox" id="rememberMe">
+                    <label for="rememberMe">Lembrar acesso</label>
+                </div>
+                <a href="#" onclick="window.recuperarSenha(event)">Esqueci a senha</a>
+            </div>
+            <button type="submit" id="btnLogin">Inicializar conexão</button>
+            <p id="authError"></p>
+        </form>
+    </div>
+
+    <div class="sidebar-overlay" onclick="window.toggleMenu()"></div>
+
+    <div class="sidebar" style="display: none;">
+        <div class="sidebar-top">
+            <h2>Revex Control</h2>
+            <button class="collapse-trigger" onclick="window.toggleSidebarCollapse()" title="Recolher Menu"><i class="fas fa-chevron-left"></i></button>
+            <button class="mobile-close" onclick="window.toggleMenu()"><i class="fas fa-times"></i></button>
+        </div>
+        <nav class="sidebar-nav">
+            <button onclick="window.showSection('dashboard')" title="Dashboard"><i class="fas fa-chart-pie"></i> <span>Dashboard</span></button>
+            <button onclick="window.showSection('fretes')" title="Fretes"><i class="fas fa-box"></i> <span>Fretes</span></button>
+            <button onclick="window.showSection('clientes')" title="Clientes"><i class="fas fa-users"></i> <span>Clientes</span></button>
+            <button onclick="window.showSection('frota')" title="Frota"><i class="fas fa-truck"></i> <span>Frota & Motoristas</span></button>
+            <button onclick="window.showSection('gestao-contas')" title="Gestão de Contas"><i class="fas fa-credit-card"></i> <span>Gestão de Contas</span></button>
+            <button onclick="window.showSection('financeiro')" title="Extrato"><i class="fas fa-list-ul"></i> <span>Financeiro</span></button>
+        </nav>
+        <div class="sidebar-footer">
+            <button id="themeToggle" onclick="window.toggleTheme()" class="btn-theme-toggle">
+                <i class="fas fa-sun"></i> <span>Alternar Tema</span>
+            </button>
+            <button onclick="window.logout()" class="btn-logout" title="Sair do Sistema"><i class="fas fa-sign-out-alt"></i> <span>Sair do Sistema</span></button>
+        </div>
+    </div>
+
+    <main class="content" style="display: none;">
+        <div class="mobile-header">
+            <button class="menu-trigger" onclick="window.toggleMenu()"><i class="fas fa-bars"></i></button>
+            <span class="mobile-logo">Revex Control</span>
+        </div>
+
+        <!-- Seção Dashboard (Visão Geral) -->
+        <section id="dashboard" style="display:none;">
+            <h1>Painel de Controle</h1>
+            <div class="dashboard-cards">
+                <div class="card card-receita">
+                    <div class="card-title-group">
+                        <i class="fas fa-dollar-sign"></i>
+                        <h3>Receita Total</h3>
+                    </div>
+                    <p id="dashTotalReceita">R$ 0,00</p>
+                </div>
+                <div class="card" style="border-left: 4px solid var(--secondary-color);">
+                    <div class="card-title-group">
+                        <i class="fas fa-hand-holding-usd"></i>
+                        <h3>A Receber</h3>
+                    </div>
+                    <p id="dashTotalAReceber" style="color: var(--secondary-color);">R$ 0,00</p>
+                </div>
+                <div class="card" style="border-left: 4px solid var(--error-color);">
+                    <div class="card-title-group">
+                        <i class="fas fa-file-invoice-dollar"></i>
+                        <h3>A Pagar</h3>
+                    </div>
+                    <p id="dashTotalAPagar" style="color: var(--error-color);">R$ 0,00</p>
+                </div>
+                <div class="card card-lucro" id="lucroLiquidoCardDash">
+                    <div class="card-title-group">
+                        <i class="fas fa-balance-scale"></i>
+                        <h3>Lucro Líquido</h3>
+                    </div>
+                    <p id="dashLucroLiquido">R$ 0,00</p>
+                </div>
+            </div>
+            <div class="bar-chart-container">
+                <h2>Desempenho Mensal</h2>
+                <div id="barChart"></div>
+            </div>
+        </section>
+
+        <!-- Seção Frota & Motoristas -->
+        <section id="frota" style="display:none;">
+            <h1>Frota & Motoristas</h1>
+            <div class="card" style="padding: 40px; text-align: center; border-left: none;">
+                <i class="fas fa-tools" style="font-size: 3rem; color: var(--primary-color); margin-bottom: 20px;"></i>
+                <p>Módulo de Gestão de Veículos e Motoristas em desenvolvimento.</p>
+                <small style="color: var(--text-medium);">Aqui você poderá gerenciar placas, RNTRC e documentos dos condutores.</small>
+            </div>
+        </section>
+
+        <!-- Seção de Fretes -->
+        <section id="fretes">
+            <h1>Controle de Fretes</h1>
+            <form id="freteForm">
+                <div class="form-grid">
+                    <!-- Grupo 1: Identificação -->
+                    <div class="form-group">
+                        <label for="clienteSelect">Cliente</label>
+                        <select id="clienteSelect">
+                            <option value="">Selecione o cliente (opcional)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="destinatario">Destinatário</label>
+                        <input type="text" id="destinatario" placeholder="Quem irá receber a carga" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="cte">Número Externo CTe</label>
+                        <input type="text" id="cte" placeholder="Ex: 001234">
+                    </div>
+                    <div class="form-group">
+                        <label for="status">Status da Carga</label>
+                        <select id="status">
+                            <option value="Aguardando Coleta">Aguardando Coleta</option>
+                            <option value="Objeto Coletado">Coletado 1</option>
+                             <option value="Objeto Coletado">Coletado 2</option>
+                              <option value="Objeto Coletado">Coletado 3</option>
+                            <option value="Pendente">Pendente</option>
+                            <option value="Em Trânsito">Em Trânsito</option>
+                             <option value="Em Trânsito">Em transferência aérea</option>
+                              <option value="Em Trânsito">Em transferência rodoviária</option>
+                               <option value="Em Trânsito">Em rota de entrega</option>
+                            <option value="Entregue">Entregue</option>                        
+                            <option value="Reentrega 2">Reentrega 1</option>
+                            <option value="Reentrega 2">Reentrega 2</option>
+                            <option value="Problema na Entrega">Problema na Entrega</option>
+                            <option value="Avariado">Avariado</option>
+                            <option value="Extraviado">Extraviado</option>
+                            <option value="Cancelado">Cancelado</option>
+                        </select>
+                    </div>
+
+                    <!-- Grupo 2: Logística de Rota -->
+                    <div class="form-group">
+                        <label for="origem">Cidade Origem</label>
+                        <input type="text" id="origem" placeholder="Ex: São Paulo, SP" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="destino">Cidade Destino</label>
+                        <input type="text" id="destino" placeholder="Ex: Rio de Janeiro, RJ" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="previsaoEntrega">Previsão Entrega</label>
+                        <input type="date" id="previsaoEntrega">
+                    </div>
+                    <div class="form-group">
+                        <label for="dataEntrega">Data Entrega</label>
+                        <input type="date" id="dataEntrega">
+                    </div>
+
+                    <!-- Grupo 3: Financeiro -->
+                    <div class="form-group">
+                        <label for="valor">Valor do Frete (Receita)</label>
+                        <input type="text" id="valor" placeholder="R$ 0,00" required inputmode="numeric">
+                    </div>
+                    <div class="form-group">
+                        <label for="dataVencimento">Data de Vencimento do Boleto</label>
+                        <input type="date" id="dataVencimento">
+                    </div>
+
+                    <!-- Grupo 4: Custos e Observações -->
+                    <div class="form-group full-width">
+                        <label>Detalhamento de Custos e Despesas</label>
+                        <div id="containerCustos">
+                            <!-- Linhas de custo dinâmicas -->
+                        </div>
+                        <button type="button" onclick="window.adicionarLinhaCusto()" class="btn-add-item">
+                            <i class="fas fa-plus"></i> Adicionar Item de Custo
+                        </button>
+                    </div>
+                    <div class="form-group full-width">
+                        <label for="obsInicial">Observações ou Instruções Especiais</label>
+                        <input type="text" id="obsInicial" placeholder="Ex: Carga frágil, avisar ao chegar no pátio...">
+                    </div>
+                    <div class="form-group full-width form-group-last form-group-checkboxes">
+                        <div class="checkbox-group">
+                            <input type="checkbox" id="pagoTerceiro">
+                            <label for="pagoTerceiro">Custos liquidados (pagos)</label>
+                        </div>
+                        <div class="checkbox-group">
+                            <input type="checkbox" id="cobradoCliente">
+                            <label for="cobradoCliente">Frete recebido do cliente</label>
+                        </div>
+                    </div>
+                    <div class="form-actions full-width">
+                        <button type="submit" id="btnSalvarFrete"><i class="fas fa-plus-circle"></i> Cadastrar Frete</button>
+                        <button type="button" id="btnCancelarEdicao" style="display:none;" onclick="cancelarEdicao()" class="btn-secondary">Cancelar Edição</button>
+                    </div>
+                </div>
+            </form>
+
+            <div class="table-header-actions">
+                <div class="search-box">
+                    <i class="fas fa-search"></i>
+                    <input type="text" id="searchFrete" placeholder="Pesquisar por cliente, destinatário ou rota..." oninput="renderizarFretes()">
+                </div>
+                <div class="form-group" style="flex: 0 1 auto; min-width: 140px;">
+                    <label style="font-size: 0.6rem;">Desde:</label>
+                    <input type="date" id="filterDataInicio" onchange="renderizarFretes()" style="height: 38px; padding: 5px;">
+                </div>
+                <div class="form-group" style="flex: 0 1 auto; min-width: 140px;">
+                    <label style="font-size: 0.6rem;">Até:</label>
+                    <input type="date" id="filterDataFim" onchange="renderizarFretes()" style="height: 38px; padding: 5px;">
+                </div>
+                <button type="button" onclick="window.exportarParaCSV()" class="btn-edit" title="Exportar para Excel/CSV" style="height: 38px; margin-top: auto;">
+                    <i class="fas fa-file-export"></i>
+                </button>
+                <div class="status-multi-filter full-width">
+                    <label>Filtrar por Status:</label>
+                    <div id="statusFilterGroup" class="status-filter-group">
+                        <button type="button" class="status-chip" data-status="Aguardando Coleta" onclick="window.toggleStatusFilter(this)">Aguardando Coleta</button>
+                        <button type="button" class="status-chip" data-status="Objeto Coletado" onclick="window.toggleStatusFilter(this)">Objeto Coletado</button>
+                        <button type="button" class="status-chip" data-status="Pendente" onclick="window.toggleStatusFilter(this)">Pendente</button>
+                        <button type="button" class="status-chip" data-status="Em Trânsito" onclick="window.toggleStatusFilter(this)">Em Trânsito</button>
+                        <button type="button" class="status-chip" data-status="Entregue" onclick="window.toggleStatusFilter(this)">Entregue</button>
+                        <button type="button" class="status-chip" data-status="Entrega 2" onclick="window.toggleStatusFilter(this)">Entrega 2</button>
+                        <button type="button" class="status-chip" data-status="Entrega 3" onclick="window.toggleStatusFilter(this)">Entrega 3</button>
+                        <button type="button" class="status-chip" data-status="Reentrega 2" onclick="window.toggleStatusFilter(this)">Reentrega 2</button>
+                        <button type="button" class="status-chip" data-status="Problema na Entrega" onclick="window.toggleStatusFilter(this)">Problema na Entrega</button>
+                        <button type="button" class="status-chip" data-status="Avariado" onclick="window.toggleStatusFilter(this)">Avariado</button>
+                        <button type="button" class="status-chip" data-status="Extraviado" onclick="window.toggleStatusFilter(this)">Extraviado</button>
+                        <button type="button" class="status-chip" data-status="Cancelado" onclick="window.toggleStatusFilter(this)">Cancelado</button>
+                    </div>
+                </div>
+                <select id="filterFinanceiro" onchange="renderizarFretes()" class="status-select">
+                    <option value="">Todos os Financeiros</option>
+                    <option value="pendente_receber">Pendente Recebimento</option>
+                    <option value="pago_receber">Recebidos</option>
+                    <option value="pendente_pagar">Pendente Pagamento</option>
+                </select>
+                <button type="button" onclick="window.recarregarDados()" class="btn-edit" title="Recarregar dados da nuvem">
+                    <i class="fas fa-sync-alt"></i> Recarregar
+                </button>
+            </div>
+
+            <div class="table-summary" id="resumoFretesFiltrados">
+                <span>Fretes Encontrados: 0</span>
+                <span>Total Receita: R$ 0,00</span>
+            </div>
+
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Cliente</th>
+                            <th class="priority-low">Destinatário</th>
+                            <th class="priority-low">Rota</th>
+                            <th class="priority-low">CTe</th>
+                            <th class="priority-low">Vencimento</th>
+                            <th class="priority-low">Previsão</th>
+                            <th>Valor</th>
+                            <th class="priority-low">Lucro</th>
+                            <th class="priority-low">Financ.</th>
+                            <th>Status</th>
+                            <th>Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody id="listaFretes"></tbody>
+                </table>
+            </div>
+            <div class="pagination-container" id="paginacaoFretes">
+                <button id="btnAnteriorFrete" onclick="mudarPaginaFrete(-1)">Anterior</button>
+                <span id="infoPaginaFrete">Página 1 de 1</span>
+                <button id="btnProximoFrete" onclick="mudarPaginaFrete(1)">Próximo</button>
+            </div>
+        </section>
+
+        <!-- Seção de Clientes -->
+        <section id="clientes" style="display:none;">
+            <h1>Clientes</h1>
+            <form id="clienteForm">
+                <div class="search-box" style="margin-bottom: 20px; grid-column: 1 / -1;">
+                    <i class="fas fa-search"></i>
+                    <input type="text" id="searchCliente" placeholder="Pesquisar cliente por nome ou documento..." oninput="renderizarClientes()">
+                </div>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="nomeCliente">Nome/Razão Social</label>
+                        <input type="text" id="nomeCliente" placeholder="Nome completo" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="docCliente">CPF/CNPJ</label>
+                        <input type="text" id="docCliente" placeholder="000.000.000-00">
+                    </div>
+                    <div class="form-group">
+                        <label for="telCliente">Telefone</label>
+                        <input type="tel" id="telCliente" placeholder="(00) 00000-0000">
+                    </div>
+                    <div class="form-actions full-width">
+                        <button type="submit" id="btnSalvarCliente"><i class="fas fa-user-plus"></i> Cadastrar Cliente</button>
+                        <button type="button" id="btnCancelarEdicaoCliente" style="display:none;" onclick="cancelarEdicaoCliente()" class="btn-secondary">Cancelar</button>
+                    </div>
+                </div>
+            </form>
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Nome</th>
+                            <th class="priority-low">Documento</th>
+                            <th class="priority-low">Contato</th>
+                            <th>Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody id="listaClientes"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Nova Seção: Gestão de Contas -->
+        <section id="gestao-contas" style="display:none;">
+            <h1>Contas a Pagar e Receber</h1>
+            
+            <div class="table-header-actions">
+                <div class="search-box">
+                    <i class="fas fa-search"></i>
+                    <input type="text" id="searchContas" placeholder="Buscar por cliente ou rota..." oninput="renderizarGestaoContas()">
+                </div>
+                <select id="filterFluxo" onchange="renderizarGestaoContas()" class="status-select">
+                    <option value="todos">Todos os Lançamentos</option>
+                    <option value="receber">A Receber (Clientes)</option>
+                    <option value="pagar">A Pagar (Terceiros)</option>
+                    <option value="atrasados">Atrasados ⚠️</option>
+                </select>
+                <div class="form-group">
+                    <label for="filterVencInicio" style="font-size: 0.6rem; margin-bottom: 0;">Venc. Início</label>
+                    <input type="date" id="filterVencInicio" onchange="renderizarGestaoContas()" class="status-select" style="padding: 5px; height: 35px;">
+                </div>
+                <div class="form-group" style="flex: 0 1 auto; min-width: 150px; gap: 2px;">
+                    <label for="filterVencFim" style="font-size: 0.6rem; margin-bottom: 0;">Venc. Fim</label>
+                    <input type="date" id="filterVencFim" onchange="renderizarGestaoContas()" class="status-select" style="padding: 5px; height: 35px;">
+                </div>
+                <button type="button" onclick="window.limparFiltroDatasContas()" class="btn-edit" title="Limpar Filtro de Datas">
+                    <i class="fas fa-eraser"></i> Limpar Datas
+                </button>
+            </div>
+
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Cliente / Rota</th>
+                            <th class="priority-low">Vencimento</th>
+                            <th>Valor Frete</th>
+                            <th class="priority-low">Custo 3º</th>
+                            <th class="priority-low">Recebimento</th>
+                            <th>Custos 3º</th>
+                            <th>Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody id="listaGestaoContas"></tbody>
+                </table>
+            </div>
+            <div class="pagination-container">
+                <span id="resumoPendencias" style="font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; color: #ff4444;"></span>
+            </div>
+        </section>
+
+        <!-- Seção Financeira -->
+        <section id="financeiro" style="display:none;">
+            <h1>Extrato Financeiro</h1>
+            <div class="table-header-actions">
+                <div class="search-box">
+                    <i class="fas fa-search"></i>
+                    <input type="text" id="searchFinanceiro" placeholder="Filtrar por cliente ou rota..." oninput="atualizarFinanceiro()">
+                </div>
+                <select id="filterTipoFinanc" onchange="atualizarFinanceiro()" class="status-select">
+                    <option value="todos">Todos os Lançamentos</option>
+                    <option value="pendente_receber">Pendente Recebimento (Clientes)</option>
+                    <option value="pendente_pagar">Pendente Pagamento (Terceiros)</option>
+                </select>
+                <select id="filterMesFinanc" onchange="atualizarFinanceiro()" class="status-select">
+                    <option value="todos">Todos os Meses</option>
+                    <option value="atual">Mês Atual</option>
+                </select>
+            </div>
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Data</th>
+                            <th>Descrição</th>
+                            <th class="priority-low">Receita</th>
+                            <th class="priority-low">Despesa</th>
+                            <th class="priority-low">% Lucro</th>
+                            <th>Saldo</th>
+                            <th>Gestão</th>
+                        </tr>
+                    </thead>
+                    <tbody id="extratoFinanceiro"></tbody>
+                </table>
+            </div>
+            <div class="pagination-container" id="paginacaoExtrato">
+                <button onclick="mudarPaginaExtrato(-1)">Anterior</button>
+                <span id="infoPaginaExtrato">PÁGINA 1 DE 1</span>
+                <button onclick="mudarPaginaExtrato(1)">Próximo</button>
+            </div>
+            <div class="form-actions" style="margin-top: 20px; border-top: none;">
+                <button onclick="fazerBackup()" class="btn-edit">Fazer Backup</button>
+                <button type="button" onclick="document.getElementById('importarFile').click()" style="background: var(--white) !important; color: var(--black) !important; border: 1px solid var(--black) !important;">Restaurar Backup</button>
+                <input type="file" id="importarFile" style="display:none" accept=".json">
+            </div>
+        </section>
+    </main>
+
+    <!-- Modal de Detalhes Completos do Frete -->
+    <div id="modalDetalhes" class="modal">
+        <div class="modal-content" style="max-width: 700px;">
+            <div class="corner top-left"></div>
+            <div class="corner top-right"></div>
+            <span class="close-modal" onclick="window.fecharModalDetalhes()">&times;</span>
+            <h2>Ficha Técnica do Frete</h2>
+            <div id="detalhesContainer" class="detalhes-fretamento"></div>
+        </div>
+    </div>
+
+    <!-- Modal de Timeline de Rastreio -->
+    <div id="modalTimeline" class="modal">
+        <div class="modal-content">
+            <div class="corner top-left"></div>
+            <div class="corner top-right"></div>
+            <span class="close-modal" onclick="fecharModalTimeline()">&times;</span>
+            <h2>Rastreio de Carga</h2>
+            <div id="timelineContainer" class="timeline"></div>
+        </div>
+    </div>
+
+    <div id="toast-container"></div>
+
+    <script type="module" src="script.js"></script>
+</body>
+</html>
